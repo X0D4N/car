@@ -1,0 +1,28 @@
+name: publish-release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join the APK parts
+        run: cat FormulaRacer-v6.apk.part0 FormulaRacer-v6.apk.part1 FormulaRacer-v6.apk.part2 FormulaRacer-v6.apk.part3 FormulaRacer-v6.apk.part4 > FormulaRacer-v6.apk
+      - name: Verify the checksum
+        run: echo "8436e2e6758c2b489839274bebc0a54f34e15aec4d8f62e50a789614e08ac09b  FormulaRacer-v6.apk" | sha256sum -c -
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v6 FormulaRacer-v6.apk --title "Formula Racer v6" --notes "Formula Racer for Android 7.0 and newer. Landscape. Single player works offline."
+      - name: Remove the parts and this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm FormulaRacer-v6.apk.part0 FormulaRacer-v6.apk.part1 FormulaRacer-v6.apk.part2 FormulaRacer-v6.apk.part3 FormulaRacer-v6.apk.part4 .github/workflows/publish-release.yml
+          git commit -m "Remove build parts"
+          git push
